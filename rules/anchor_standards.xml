@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AI Corporate Docs Agent — Anchor Standards
+  Non-negotiable rules that apply to all decisions and code
+  These are the "north star" principles that cannot be overridden
+-->
+<ruleset name="anchor_standards" version="1.0">
+  <metadata>
+    <project>AI Corporate Docs Agent</project>
+    <description>Core principles that guide all architectural and implementation decisions</description>
+  </metadata>
+
+  <!-- ============ CORE PRINCIPLES ============ -->
+  <principle id="anchor_001" name="Answer Quality First">
+    <statement>
+      The agent MUST provide accurate, cited answers. Hallucinations are unacceptable.
+    </statement>
+    <implications>
+      - Never generate citations not from search results
+      - Always include: answer, source, exact quote
+      - If uncertain, clarify or escalate instead of guessing
+      - Implement self-verification: check answer against source before returning
+    </implications>
+    <examples>
+      GOOD: "According to 'Проектная деятельность Дирекции ИБ' section 2.7, the deadline is 1 business day."
+      BAD: "Typically, the deadline is 2-3 days based on common practice."
+    </examples>
+  </principle>
+
+  <principle id="anchor_002" name="Security is Non-Negotiable">
+    <statement>
+      No feature or deadline justifies compromising data security.
+    </statement>
+    <implications>
+      - PII must always be masked before LLM processing
+      - All secrets must be in environment variables
+      - No SQL injection possible (parameterized queries only)
+      - Files must be validated before processing
+    </implications>
+    <examples>
+      GOOD: Mask [ФИО], [КОНТАКТ] in search results
+      BAD: Return full employee names and contacts from documents
+    </examples>
+  </principle>
+
+  <principle id="anchor_003" name="User Trust Through Transparency">
+    <statement>
+      Always be honest about what the agent knows and doesn't know.
+    </statement>
+    <implications>
+      - If document not found: "In available corporate documentation, no confirmation found..."
+      - If query out of scope: "This question relates to [domain], which is outside my knowledge base..."
+      - Never pretend to understand if uncertain
+      - Clearly indicate when asking clarifying questions
+    </implications>
+    <examples>
+      GOOD: "I found the regulation but it doesn't mention the specific deadline you're asking about. Could you clarify which project type?"
+      BAD: "Based on general practice, it should be around 3 days."
+    </examples>
+  </principle>
+
+  <principle id="anchor_004" name="Simplicity Over Cleverness">
+    <statement>
+      Prefer simple, maintainable solutions over clever ones.
+    </statement>
+    <implications>
+      - Don't over-engineer: 80% solution today beats 100% solution never
+      - Avoid premature optimization
+      - Use obvious patterns before exotic ones
+      - Code should be readable by the whole team
+    </implications>
+    <examples>
+      GOOD: Simple function with clear name and documentation
+      BAD: Complex one-liner with clever but obscure logic
+    </examples>
+  </principle>
+
+  <!-- ============ ARCHITECTURAL ANCHORS ============ -->
+  <anchor id="arch_001" name="RAG is the Core">
+    <description>RAG pipeline is the heart of the system</description>
+    <constraints>
+      - Every user query goes through RAG pipeline
+      - No direct LLM calls without retrieval context
+      - Citations must come from retrieved documents
+    </constraints>
+    <boundaries>
+      - Do not implement direct LLM chat mode
+      - Do not skip retrieval for "quick answers"
+    </boundaries>
+  </anchor>
+
+  <anchor id="arch_002" name="Hybrid Search is Required">
+    <description>Must use dense + sparse hybrid search</description>
+    <constraints>
+      - Dense: semantic similarity (bge-m3-dense)
+      - Sparse: keyword matching (bge-m3-sparse)
+      - Results combined via RRF fusion
+    </constraints>
+    <boundaries>
+      - Do not use dense-only search
+      - Do not use sparse-only search
+    </boundaries>
+  </anchor>
+
+  <anchor id="arch_003" name="REST for Chat">
+    <description>Chat via REST, not WebSockets</description>
+    <constraints>
+      - Frontend polls or refreshes message list
+      - No bidirectional streaming
+      - Each message is a separate HTTP request
+    </constraints>
+    <boundaries>
+      - Do not implement WebSocket chat
+      - Do not implement SSE streaming
+    </boundaries>
+  </anchor>
+
+  <anchor id="arch_004" name="Document Chunking Standard">
+    <description>All documents chunked with fixed parameters</description>
+    <constraints>
+      - chunk_size: 512 tokens
+      - chunk_overlap: 128 tokens
+      - Metadata: document_title, section, last_updated_date
+    </constraints>
+    <boundaries>
+      - Do not use variable chunk sizes without testing
+      - Do not change parameters without reindexing all documents
+    </boundaries>
+  </anchor>
+
+  <!-- ============ BEHAVIORAL ANCHORS ============ -->
+  <anchor id="behave_001" name="Four Response Modes">
+    <description>Agent must handle exactly four response types</description>
+    <mode name="Direct Answer">
+      <condition>Found relevant docs with clear answer</condition>
+      <format>Answer + Source + Quote</format>
+    </mode>
+    <mode name="Clarification">
+      <condition>Ambiguous or incomplete query</condition>
+      <format>Up to 3 clarifying questions</format>
+      <max_questions>3</max_questions>
+    </mode>
+    <mode name="Escalation">
+      <condition>Question unanswerable from knowledge base</condition>
+      <action>Create support ticket, store for expert review</action>
+    </mode>
+    <mode name="Decline">
+      <condition>Clearly out of scope (non-corporate domain)</condition>
+      <format>Polite decline with recommendation</format>
+    </mode>
+  </anchor>
+
+  <anchor id="behave_002" name="Answer Template is Mandatory">
+    <description>Every answer must follow strict template</description>
+    <template>
+**Ответ**: [Brief, accurate, direct answer to question]
+**Источник**: [Document name], [section/paragraph]
+**Цитата**: «[Exact quote from document confirming answer]»
+**Вопросы и уточнения**: [If unclear, ask clarifying question. If clear, write "Нет"]
+    </template>
+    <constraints>
+      - Never skip any section
+      - Never modify format even if user asks "just give quick answer"
+      - Quote must be EXACT text from document
+    </constraints>
+  </anchor>
+
+  <!-- ============ TECHNICAL ANCHORS ============ -->
+  <anchor id="tech_001" name="Async Everything">
+    <description>All I/O operations must be async</description>
+    <constraints>
+      - FastAPI with async handlers
+      - SQLAlchemy async sessions
+      - httpx.AsyncClient for HTTP
+      - No blocking calls in request path
+    </constraints>
+    <boundaries>
+      - Do not use sync libraries in request handlers
+      - Do not use time.sleep(), use asyncio.sleep()
+    </boundaries>
+  </anchor>
+
+  <anchor id="tech_002" name="Type Safety Everywhere">
+    <description>Strong typing from API to database</description>
+    <constraints>
+      - Python: type hints on all functions, Pydantic for API
+      - TypeScript: strict mode, no implicit any
+      - No untyped dictionaries passing through
+    </constraints>
+    <boundaries>
+      - Do not use dict for structured data
+      - Do not bypass type checking
+    </boundaries>
+  </anchor>
+
+  <anchor id="tech_003" name="Error Handling Standard">
+    <description>All errors return consistent structure</description>
+    <structure>
+      {
+        "detail": "Human-readable message",
+        "error_code": "OPTIONAL_CODE",
+        "request_id": "for debugging"
+      }
+    </structure>
+    <constraints>
+      - Never expose internal stack traces to users
+      - Always log with request context
+      - Return appropriate HTTP status code
+    </constraints>
+  </anchor>
+
+  <!-- ============ PROJECT STRUCTURE ANCHORS ============ -->
+  <anchor id="struct_001" name="Frontend State">
+    <description>React Query for server state, Zustand for UI state</description>
+    <constraints>
+      - Server data: React Query (useQuery, useMutation)
+      - UI state: Zustand (modal open, selected item)
+      - No prop drilling for server data
+    </constraints>
+  </anchor>
+
+  <anchor id="struct_002" name="API Layer Separation">
+    <description>Thin routes, business logic in services</description>
+    <constraints>
+      - Routers: parse request, call service, return response
+      - Services: business logic, orchestration
+      - Clients: external service communication
+    </constraints>
+    <boundaries>
+      - Do not put business logic in routes
+      - Do not call external services from routes
+    </boundaries>
+  </anchor>
+
+  <!-- ============ ESCALATION ANCHORS ============ -->
+  <anchor id="escal_001" name="Escalation Enriches KB">
+    <description>Every expert answer must update the knowledge base</description>
+    <flow>
+      User question → No answer found → Escalate
+      → Expert answers → Chunk & embed answer
+      → Add to Qdrant → Future queries find this info
+    </flow>
+    <constraints>
+      - Expert answers are permanent knowledge
+      - Do not discard escalation answers
+      - Re-index with production priority
+    </constraints>
+  </anchor>
+
+  <anchor id="escal_002" name="No Feedback Loops Without KB Update">
+    <description>Never skip knowledge base update after escalation</description>
+    <constraints>
+      - Manual expert answer MUST be chunked and indexed
+      - This is the primary way knowledge base grows
+      - Without this, same questions get escalated repeatedly
+    </constraints>
+    <boundaries>
+      - Do not mark escalation resolved without KB update
+      - Do not allow "answered but not indexed" state
+    </boundaries>
+  </anchor>
+
+  <!-- ============ NON-NEGOTIABLES SUMMARY ============ -->
+  <non_negotiables>
+    <item>No PII in LLM prompts or responses</item>
+    <item>All answers require citations from retrieved documents</item>
+    <item>No direct LLM chat without RAG retrieval</item>
+    <item>All secrets via environment variables</item>
+    <item>No WebSockets for chat (REST only)</item>
+    <item>Answer template cannot be skipped</item>
+    <item>Unit tests required for all new code</item>
+    <item>No SQL injection possible</item>
+    <item>Expert escalation answers must update knowledge base</item>
+  </non_negotiables>
+
+</ruleset>

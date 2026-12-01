@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AI Corporate Docs Agent — Testing Rules
+  Testing requirements and best practices
+-->
+<ruleset name="testing_rules" version="1.0">
+  <metadata>
+    <project>AI Corporate Docs Agent</project>
+    <applies_to>All components</applies_to>
+  </metadata>
+
+  <!-- ============ TEST COVERAGE ============ -->
+  <category name="Test Coverage Requirements">
+
+    <rule id="test_001" severity="must">
+      <description>Minimum coverage thresholds</description>
+      <details>
+        - Backend: 80% line coverage
+        - Critical paths (RAG pipeline, agent logic): 90%
+        - Frontend: 70% line coverage
+        - Run coverage reports in CI
+      </details>
+    </rule>
+
+    <rule id="test_002" severity="must">
+      <description>All new code requires tests</description>
+      <details>
+        - PRs without tests are rejected
+        - Test new functions, classes, modules
+        - Update existing tests when modifying code
+      </details>
+    </rule>
+
+    <rule id="test_003" severity="must">
+      <description>Test file naming convention</description>
+      <details>
+        - Backend: tests/test_module_name.py
+        - Frontend: ComponentName.test.tsx
+        - Use _test.py suffix for backend helpers
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ UNIT TESTS ============ -->
+  <category name="Unit Tests">
+
+    <rule id="test_010" severity="must">
+      <description>Test RAG pipeline components individually</description>
+      <deliverables>
+        - test_text_chunker.py: Test chunking logic with various document structures
+        - test_embedding_generator.py: Test dense/sparse generation
+        - test_hybrid_searcher.py: Test search with mocked Qdrant
+        - test_reranker.py: Test reranking logic
+        - test_answer_generator.py: Test prompt construction and parsing
+      </deliverables>
+    </rule>
+
+    <rule id="test_011" severity="must">
+      <description>Test agent behavior modes</description>
+      <details>
+        - test_response_classifier.py: Test in-scope/out-of-scope detection
+        - test_clarification_handler.py: Test question generation
+        - test_escalation_manager.py: Test ticket creation
+        - test_knowledge_base_updater.py: Test KB update flow
+      </details>
+    </rule>
+
+    <rule id="test_012" severity="must">
+      <description>Test all API endpoints</description>
+      <details>
+        - Use TestClient or AsyncClient
+        - Test success and error cases
+        - Test validation errors
+        - Test authentication/authorization
+      </details>
+    </rule>
+
+    <rule id="test_013" severity="must">
+      <description>Use pytest fixtures for common setup</description>
+      <details>
+        - Create reusable fixtures: test_db, test_client, mock_qdrant
+        - Use autouse=True for database setup/teardown
+        - Clean up after each test
+      </details>
+    </rule>
+
+    <rule id="test_014" severity="should">
+      <description>Use Hypothesis for property-based testing</description>
+      <details>
+        - Test chunking with various text lengths
+        - Test embedding generation with various input sizes
+        - Use @given() decorator
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ INTEGRATION TESTS ============ -->
+  <category name="Integration Tests">
+
+    <rule id="test_020" severity="must">
+      <description>Test full document processing pipeline</description>
+      <details>
+        - Upload DOCX -> Parse -> Chunk -> Embed -> Index
+        - Verify chunks are searchable
+        - Verify metadata is preserved
+      </details>
+    </rule>
+
+    <rule id="test_021" severity="must">
+      <description>Test full RAG flow</description>
+      <details>
+        - Send message -> HyDE -> Search -> Rerank -> Generate
+        - Verify response format matches template
+        - Verify citations are present
+      </details>
+    </rule>
+
+    <rule id="test_022" severity="must">
+      <description>Test conversation persistence</description>
+      <details>
+        - Create conversation -> Add messages -> Retrieve history
+        - Verify message order
+        - Verify pagination works
+      </details>
+    </rule>
+
+    <rule id="test_023" severity="must">
+      <description>Test escalation workflow</description>
+      <details>
+        - Send unanswerable query -> Create escalation
+        - Submit expert answer -> Verify KB updated
+        - Verify escalation status changes
+      </details>
+    </rule>
+
+    <rule id="test_024" severity="must">
+      <description>Use test database, not production</description>
+      <details>
+        - PostgreSQL test container or SQLite for unit tests
+        - Qdrant in-memory for integration tests
+        - Mock external LLM/Embedding APIs
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ E2E TESTS ============ -->
+  <category name="End-to-End Tests">
+
+    <rule id="test_030" severity="should">
+      <description>E2E test critical user flows</description>
+      <details>
+        - User uploads document -> Waits for indexing -> Asks question -> Gets answer
+        - User asks clarifying question -> Agent asks clarification -> User clarifies -> Gets answer
+        - Admin views escalations -> Submits answer -> User sees updated response
+      </details>
+    </rule>
+
+    <rule id="test_031" severity="should">
+      <description>Use Playwright for browser automation</description>
+      <details>
+        - Write Playwright tests in Python or TypeScript
+        - Run against local dev environment
+        - Include: upload flow, chat flow, escalation flow
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ MOCKING ============ -->
+  <category name="Mocking Strategy">
+
+    <rule id="test_040" severity="must">
+      <description>Mock external service clients</description>
+      <details>
+        - Mock: LLM API, Embedding API, Qdrant client, Docling client
+        - Use unittest.mock or pytest-mock
+        - Create fixture: @pytest.fixture def mock_llm_client()
+      </details>
+    </rule>
+
+    <rule id="test_041" severity="must">
+      <description>Never make real API calls in tests</description>
+      <details>
+        - Unit tests: mock all external calls
+        - Integration tests: use test containers or mocks
+        - E2E tests: use dedicated test environment
+      </details>
+    </rule>
+
+    <rule id="test_042" severity="must">
+      <description>Mock database with SQLAlchemy async in memory</description>
+      <details>
+        - Use aiosqlite for async SQLite
+        - Or use testcontainers for PostgreSQL
+        - Clean schema between tests
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ TEST DATA ============ -->
+  <category name="Test Data">
+
+    <rule id="test_050" severity="must">
+      <description>Use sample documents from /docs folder</description>
+      <details>
+        - Use provided DOCX files for testing
+        - Copy to test fixtures directory
+        - Do not modify original documents
+      </details>
+    </rule>
+
+    <rule id="test_051" severity="must">
+      <description>Create test fixtures for common queries</description>
+      <details>
+        - queries/valid_queries.json: List of valid test questions
+        - queries/ambiguous_queries.json: List of ambiguous questions
+        - queries/out_of_scope_queries.json: List of out-of-scope questions
+      </details>
+    </rule>
+
+    <rule id="test_052" severity="should">
+      <description>Generate synthetic test data for edge cases</description>
+      <details>
+        - Empty documents
+        - Very long documents (>10MB)
+        - Unicode/special characters
+        - Malformed files
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ CI/CD ============ -->
+  <category name="CI/CD Testing">
+
+    <rule id="test_060" severity="must">
+      <description>Run all tests in CI pipeline</description>
+      <details>
+        - pytest for backend
+        - vitest for frontend
+        - Run on every PR and push to main
+      </details>
+    </rule>
+
+    <rule id="test_061" severity="must">
+      <description>Fail CI on coverage decrease</description>
+      <details>
+        - Compare coverage to main branch
+        - Fail if coverage drops below threshold
+        - Report coverage in PR comments
+      </details>
+    </rule>
+
+    <rule id="test_062" severity="must">
+      <description>Run linting before tests</description>
+      <details>
+        - Backend: ruff, mypy
+        - Frontend: ESLint, TypeScript check
+        - Fail fast on lint errors
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ FRONTEND TESTS ============ -->
+  <category name="Frontend Testing">
+
+    <rule id="test_070" severity="must">
+      <description>Test React components with Testing Library</description>
+      <details>
+        - Use @testing-library/react
+        - Test behavior, not implementation
+        - Test accessibility: use userEvent
+      </details>
+    </rule>
+
+    <rule id="test_071" severity="should">
+      <description>Snapshot test for message components</description>
+      <details>
+        - Test ChatMessage, MessageList components
+        - Update snapshots when intentionally changing UI
+      </details>
+    </rule>
+
+    <rule id="test_072" severity="must">
+      <description>Mock API calls in component tests</description>
+      <details>
+        - Use MSW (Mock Service Worker) or jest.mock
+        - Return realistic test data
+        - Test loading and error states
+      </details>
+    </rule>
+
+  </category>
+
+</ruleset>

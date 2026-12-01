@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AI Corporate Docs Agent — Security Rules
+  Security requirements for backend and frontend
+-->
+<ruleset name="security_rules" version="1.0">
+  <metadata>
+    <project>AI Corporate Docs Agent</project>
+    <applies_to>All components</applies_to>
+  </metadata>
+
+  <!-- ============ DATA PROTECTION ============ -->
+  <category name="Data Protection">
+
+    <rule id="sec_001" severity="must">
+      <description>Never expose PII in responses</description>
+      <details>
+        - If FIO (full name), contacts, or personal data appears in search results, replace with [ФИО], [КОНТАКТ]
+        - Use regex patterns to detect and mask PII before returning to user
+        - Log PII detection events without logging the actual data
+      </details>
+    </rule>
+
+    <rule id="sec_002" severity="must">
+      <description>Validate and sanitize all user inputs</description>
+      <details>
+        - Use Pydantic Field validators for all incoming data
+        - Sanitize HTML/script tags from user messages
+        - Limit message length to 10000 characters
+        - Limit file uploads to: .docx, .pdf only
+      </details>
+    </rule>
+
+    <rule id="sec_003" severity="must">
+      <description>Store sensitive config in environment variables only</description>
+      <details>
+        - Never hardcode: API keys, passwords, tokens
+        - All secrets via environment variables
+        - DATABASE_URL must not be committed to repo
+      </details>
+    </rule>
+
+    <rule id="sec_004" severity="must">
+      <description>Mask sensitive data in logs</description>
+      <details>
+        - Never log: passwords, tokens, API keys, full PII
+        - Use [REDACTED] or mask patterns: ***1234
+        - Use structlog with custom processors for masking
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ API SECURITY ============ -->
+  <category name="API Security">
+
+    <rule id="sec_010" severity="must">
+      <description>Use HTTPS for all external communications</description>
+      <details>
+        - All API calls must use https://
+        - Configure httpx.AsyncClient with verify=True
+        - Never disable SSL verification in production
+      </details>
+    </rule>
+
+    <rule id="sec_011" severity="must">
+      <description>Implement rate limiting</description>
+      <details>
+        - Limit: 60 requests/minute per user for chat
+        - Limit: 10 document uploads/day per user
+        - Return 429 Too Many Requests when exceeded
+      </details>
+    </rule>
+
+    <rule id="sec_012" severity="must">
+      <description>Validate content-type for file uploads</description>
+      <details>
+        - Check file magic bytes, not just extension
+        - Allow: application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        - Reject: .exe, .sh, .bat, .js (executable files)
+      </details>
+    </rule>
+
+    <rule id="sec_013" severity="must">
+      <description>Limit file upload size</description>
+      <details>
+        - Maximum file size: 50MB
+        - Validate Content-Length header
+        - Stream large files instead of loading to memory
+      </details>
+    </rule>
+
+    <rule id="sec_014" severity="should">
+      <description>Add CORS configuration</description>
+      <details>
+        - Configure allowed origins for frontend
+        - Use specific origins, not wildcard *
+        - Only allow needed methods and headers
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ DATABASE SECURITY ============ -->
+  <category name="Database Security">
+
+    <rule id="sec_020" severity="must">
+      <description>Use parameterized queries only</description>
+      <details>
+        - NEVER use string interpolation for SQL
+        - Always use SQLAlchemy's bound parameters
+        - Example: session.execute(select(User).where(User.id == user_id))
+          NOT: session.execute(f"SELECT * FROM users WHERE id = {user_id}")
+      </details>
+    </rule>
+
+    <rule id="sec_021" severity="must">
+      <description>Implement connection pooling securely</description>
+      <details>
+        - Use SSL for PostgreSQL connections
+        - Configure connection pool limits
+        - Set connection timeout
+      </details>
+    </rule>
+
+    <rule id="sec_022" severity="must">
+      <description>Backup database regularly</description>
+      <details>
+        - Configure automated backups
+        - Test restore procedure
+        - Store backups securely
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ VECTOR STORE SECURITY ============ -->
+  <category name="Vector Store Security">
+
+    <rule id="sec_030" severity="must">
+      <description>Secure Qdrant connection</description>
+      <details>
+        - Use API key authentication for Qdrant
+        - Configure via environment: QDRANT_API_KEY
+        - Never expose Qdrant publicly without auth
+      </details>
+    </rule>
+
+    <rule id="sec_031" severity="must">
+      <description>Validate vector dimensions before indexing</description>
+      <details>
+        - Expected: 1024 dimensions (bge-m3-dense)
+        - Validate embedding array length
+        - Reject mismatched vectors
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ LLM/API SECURITY ============ -->
+  <category name="LLM and External APIs">
+
+    <rule id="sec_040" severity="must">
+      <description>Never send PII to LLM</description>
+      <details>
+        - Pre-process messages to remove PII before sending to LLM
+        - Use masking before constructing prompts
+        - Log LLM calls without sensitive data
+      </details>
+    </rule>
+
+    <rule id="sec_041" severity="must">
+      <description>Validate LLM responses before use</description>
+      <details>
+        - Parse and validate LLM JSON responses with Pydantic
+        - Never eval() or exec() LLM output
+        - Sanitize LLM text responses
+      </details>
+    </rule>
+
+    <rule id="sec_042" severity="must">
+      <description>Implement prompt injection detection</description>
+      <details>
+        - Detect common injection patterns: "ignore previous instructions"
+        - Flag suspicious messages for review
+        - Rate limit users who send injection attempts
+      </details>
+    </rule>
+
+    <rule id="sec_043" severity="should">
+      <description>Limit LLM token usage</description>
+      <details>
+        - Set max_tokens: 500 for responses
+        - Truncate context if too long
+        - Monitor token usage per user
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ FRONTEND SECURITY ============ -->
+  <category name="Frontend Security">
+
+    <rule id="sec_050" severity="must">
+      <description>Escape HTML in user-generated content</description>
+      <details>
+        - Use React's default escaping
+        - Never use dangerouslySetInnerHTML
+        - Sanitize any markdown rendering
+      </details>
+    </rule>
+
+    <rule id="sec_051" severity="must">
+      <description>Store tokens securely</description>
+      <details>
+        - Use httpOnly cookies for auth tokens
+        - Never store tokens in localStorage
+        - Implement token refresh flow
+      </details>
+    </rule>
+
+    <rule id="sec_052" severity="must">
+      <description>Validate API responses in frontend</description>
+      <details>
+        - Use Zod to validate all API responses
+        - Never assume API response format
+        - Handle unexpected data gracefully
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ COMPLIANCE ============ -->
+  <category name="Compliance">
+
+    <rule id="sec_060" severity="must">
+      <description>Support data retention policies</description>
+      <details>
+        - Implement configurable message retention (default: 90 days)
+        - Allow deletion of user's conversation history
+        - Anonymize data for analytics
+      </details>
+    </rule>
+
+    <rule id="sec_061" severity="must">
+      <description>Log security events</description>
+      <details>
+        - Log: authentication failures, rate limit hits, file upload blocks
+        - Include: timestamp, user_id, IP, event type
+        - Alert on suspicious patterns
+      </details>
+    </rule>
+
+    <rule id="sec_062" severity="must">
+      <description>Document security incident response</description>
+      <details>
+        - Create incident response runbook
+        - Define escalation path for security issues
+        - Have rollback procedures ready
+      </details>
+    </rule>
+
+  </category>
+
+</ruleset>

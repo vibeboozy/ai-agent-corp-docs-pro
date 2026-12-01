@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AI Corporate Docs Agent — Semantic Graph
+  Shows modules and their relationships
+-->
+<semantic_graph version="1.0">
+  <metadata>
+    <project>AI Corporate Docs Agent</project>
+    <description>RAG-based Q&amp;A system for corporate regulations</description>
+  </metadata>
+
+  <!-- ============ CORE DOMAINS ============ -->
+  <domain name="RAG Pipeline" color="#4A90D9">
+    <description>Retrieval-Augmented Generation pipeline for document-based Q&amp;A</description>
+  </domain>
+
+  <domain name="Document Processing" color="#50C878">
+    <description>Document upload, parsing, chunking, and indexing</description>
+  </domain>
+
+  <domain name="Agent Logic" color="#FF6B6B">
+    <description>Agent behavior: answer, clarify, escalate, decline</description>
+  </domain>
+
+  <domain name="API Layer" color="#9B59B6">
+    <description>REST API endpoints for frontend integration</description>
+  </domain>
+
+  <!-- ============ MODULES ============ -->
+  <module domain="Document Processing" name="document_uploader">
+    <description>Handles document upload from users</description>
+    <responsibilities>
+      - Accept DOCX/PDF files
+      - Validate file format and size
+      - Store raw files temporarily
+    </responsibilities>
+    <inputs>Raw document files</inputs>
+    <outputs>Validated file path</outputs>
+  </module>
+
+  <module domain="Document Processing" name="docling_client">
+    <description>Client for remote Docling service</description>
+    <responsibilities>
+      - Send documents to Docling for parsing
+      - Handle OCR for scanned documents
+      - Extract structured content (headings, paragraphs, tables)
+    </responsibilities>
+    <inputs>File path, parsing options</inputs>
+    <outputs>Structured document JSON</outputs>
+  </module>
+
+  <module domain="Document Processing" name="text_chunker">
+    <description>Splits documents into overlapping chunks</description>
+    <responsibilities>
+      - Split by semantic boundaries (headings, paragraphs)
+      - Apply chunk_size=512, overlap=128
+      - Preserve metadata (document_title, section, page)
+    </responsibilities>
+    <inputs>Structured document JSON</inputs>
+    <outputs>List of chunks with metadata</outputs>
+  </module>
+
+  <module domain="Document Processing" name="embedding_generator">
+    <description>Generates dense and sparse embeddings</description>
+    <responsibilities>
+      - Generate dense embeddings (bge-m3-dense)
+      - Generate sparse embeddings (bge-m3-sparse)
+      - Batch processing for efficiency
+    </responsibilities>
+    <inputs>Chunk text</inputs>
+    <outputs>Dense vector, sparse vector</outputs>
+  </module>
+
+  <module domain="Document Processing" name="qdrant_indexer">
+    <description>Indexes chunks in Qdrant vector store</description>
+    <responsibilities>
+      - Create/update collection with hybrid indexing
+      - Store dense + sparse vectors with payload
+      - Handle re-indexing on document updates
+    </responsibilities>
+    <inputs>Embedding vectors + metadata</inputs>
+    <outputs>Confirmation of indexed chunks</outputs>
+  </module>
+
+  <module domain="RAG Pipeline" name="hyde_generator">
+    <description>Query rewriting using HyDE paradigm</description>
+    <responsibilities>
+      - Generate hypothetical document snippets from query
+      - Use LLM to create plausible answer structure
+      - Enhance retrieval with generated embeddings
+    </responsibilities>
+    <inputs>User query</inputs>
+    <outputs>Rewritten query + hypothetical snippets</outputs>
+  </module>
+
+  <module domain="RAG Pipeline" name="hybrid_searcher">
+    <description>Performs hybrid search (dense + sparse)</description>
+    <responsibilities>
+      - Query dense index for semantic similarity
+      - Query sparse index for keyword matching
+      - Combine results using RRF (Reciprocal Rank Fusion)
+    </responsibilities>
+    <inputs>Query embedding, query text</inputs>
+    <outputs>Ranked list of relevant chunks</outputs>
+  </module>
+
+  <module domain="RAG Pipeline" name="reranker">
+    <description>Reranks search results using LLM</description>
+    <responsibilities>
+      - Take top-N candidates from hybrid search
+      - Score by relevance to query using reranker model
+      - Return top-K final results
+    </responsibilities>
+    <inputs>Query, candidate chunks</inputs>
+    <outputs>Sorted chunks by relevance</outputs>
+  </module>
+
+  <module domain="RAG Pipeline" name="answer_generator">
+    <description>Generates final answer using LLM</description>
+    <responsibilities>
+      - Construct prompt with retrieved context + query
+      - Follow agent prompt template (base_regulations_prompt.md)
+      - Generate answer with citations
+    </responsibilities>
+    <inputs>Query, retrieved chunks, conversation history</inputs>
+    <outputs>Answer, source, quote</outputs>
+  </module>
+
+  <module domain="Agent Logic" name="response_classifier">
+    <description>Classifies query and decides agent behavior</description>
+    <responsibilities>
+      - Determine if query is in-scope
+      - Check ambiguity level
+      - Decide: answer / clarify / escalate / decline
+    </responsibilities>
+    <inputs>User query, search results</inputs>
+    <outputs>Behavior decision + reasoning</outputs>
+  </module>
+
+  <module domain="Agent Logic" name="clarification_handler">
+    <description>Generates clarifying questions</description>
+    <responsibilities>
+      - Generate up to 3 relevant clarifying questions
+      - Use conversation context
+      - Follow agent prompt conventions
+    </responsibilities>
+    <inputs>Ambiguous query, context</inputs>
+    <outputs>List of clarifying questions</outputs>
+  </module>
+
+  <module domain="Agent Logic" name="escalation_manager">
+    <description>Handles escalation to support/experts</description>
+    <responsibilities>
+      - Create escalation ticket in database
+      - Notify pending experts
+      - Store original question for future learning
+    </responsibilities>
+    <inputs>Unanswerable query, context</inputs>
+    <outputs>Escalation ID, acknowledgment message</outputs>
+  </module>
+
+  <module domain="Agent Logic" name="knowledge_base_updater">
+    <description>Updates knowledge base with expert answers</description>
+    <responsibilities>
+      - Process expert answer for escalation
+      - Chunk and embed new knowledge
+      - Add to Qdrant collection
+    </responsibilities>
+    <inputs>Expert answer, original question</inputs>
+    <outputs>Confirmation of KB update</outputs>
+  </module>
+
+  <module domain="API Layer" name="message_router">
+    <description>Routes incoming messages to appropriate handlers</description>
+    <responsibilities>
+      - Parse incoming message requests
+      - Route to chat handler
+      - Return streaming-ready response
+    </responsibilities>
+    <inputs>HTTP request with message</inputs>
+    <outputs>Processed message context</outputs>
+  </module>
+
+  <module domain="API Layer" name="conversation_manager">
+    <description>Manages conversation history in PostgreSQL</description>
+    <responsibilities>
+      - Create/read conversation threads
+      - Store messages with roles
+      - Support pagination for long threads
+    </responsibilities>
+    <inputs>User ID, conversation ID</inputs>
+    <outputs>Conversation history</outputs>
+  </module>
+
+  <!-- ============ RELATIONS ============ -->
+  <relation from="message_router" to="conversation_manager" type="uses">
+    <description>Retrieves conversation history</description>
+  </relation>
+
+  <relation from="message_router" to="response_classifier" type="uses">
+    <description>Classifies query and decides behavior</description>
+  </relation>
+
+  <relation from="response_classifier" to="answer_generator" type="conditional">
+    <description>Direct answer when confident</description>
+  </relation>
+
+  <relation from="response_classifier" to="clarification_handler" type="conditional">
+    <description>Clarification when ambiguous</description>
+  </relation>
+
+  <relation from="response_classifier" to="escalation_manager" type="conditional">
+    <description>Escalation when unanswerable</description>
+  </relation>
+
+  <relation from="answer_generator" to="hyde_generator" type="uses">
+    <description>Query rewriting via HyDE</description>
+  </relation>
+
+  <relation from="hyde_generator" to="hybrid_searcher" type="feeds">
+    <description>Enhanced query for search</description>
+  </relation>
+
+  <relation from="hybrid_searcher" to="reranker" type="feeds">
+    <description>Top-N candidates for reranking</description>
+  </relation>
+
+  <relation from="reranker" to="answer_generator" type="feeds">
+    <description>Ranked chunks for answer generation</description>
+  </relation>
+
+  <relation from="escalation_manager" to="knowledge_base_updater" type="triggers">
+    <description>Triggers KB update when expert answers</description>
+  </relation>
+
+  <relation from="knowledge_base_updater" to="text_chunker" type="uses">
+    <description>Chunks expert answer</description>
+  </relation>
+
+  <relation from="text_chunker" to="embedding_generator" type="uses">
+    <description>Embeds new chunks</description>
+  </relation>
+
+  <relation from="embedding_generator" to="qdrant_indexer" type="feeds">
+    <description>Index new embeddings</description>
+  </relation>
+
+  <relation from="document_uploader" to="docling_client" type="uses">
+    <description>Parse uploaded documents</description>
+  </relation>
+
+  <relation from="docling_client" to="text_chunker" type="feeds">
+    <description>Structured document for chunking</description>
+  </relation>
+
+  <!-- ============ EXTERNAL SYSTEMS ============ -->
+  <external_system name="Qdrant" type="vector_store">
+    <description>Hybrid vector storage for document chunks</description>
+    <connection>Remote Qdrant instance</connection>
+  </external_system>
+
+  <external_system name="Docling" type="document_processor">
+    <description>OCR and document parsing service</description>
+    <connection>Remote Docling instance</connection>
+  </external_system>
+
+  <external_system name="PostgreSQL" type="database">
+    <description>Persistent storage for conversations and escalations</description>
+    <connection>Remote PostgreSQL instance</connection>
+  </external_system>
+
+  <external_system name="LLM API" type="model_endpoint">
+    <description>Language model for generation</description>
+    <connection>Custom LLM endpoint</connection>
+  </external_system>
+
+  <external_system name="Embedding API" type="model_endpoint">
+    <description>Embedding models (dense + sparse)</description>
+    <connection>Custom embedding endpoint</connection>
+  </external_system>
+
+</semantic_graph>

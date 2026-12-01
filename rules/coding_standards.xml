@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AI Corporate Docs Agent — Coding Standards
+  Language-specific rules for Python (FastAPI) and TypeScript (React)
+-->
+<ruleset name="coding_standards" version="1.0">
+  <metadata>
+    <project>AI Corporate Docs Agent</project>
+    <applies_to>Python (Backend), TypeScript (Frontend)</applies_to>
+  </metadata>
+
+  <!-- ============ PYTHON (FASTAPI) ============ -->
+  <category name="Python Backend Standards">
+
+    <rule id="py_001" severity="must">
+      <description>Use Python 3.11+</description>
+      <details>
+        - Minimum version: Python 3.11
+        - Use type hints for all function parameters and return values
+        - Example: def get_message(conversation_id: int) -> list[MessageSchema]:
+      </details>
+    </rule>
+
+    <rule id="py_002" severity="must">
+      <description>Use Pydantic for request/response schemas</description>
+      <details>
+        - All API schemas inherit from BaseModel
+        - Use Field for validation
+        - Example:
+          class MessageCreate(BaseModel):
+              content: str = Field(..., min_length=1, max_length=10000)
+              conversation_id: int | None = None
+      </details>
+    </rule>
+
+    <rule id="py_003" severity="must">
+      <description>Use SQLAlchemy 2.0 style for database operations</description>
+      <details>
+        - Use async sessions where possible
+        - Always use commit() explicitly
+        - Use select() instead of query()
+        - Example:
+          result = await session.execute(select(Message).where(Message.id == message_id))
+      </details>
+    </rule>
+
+    <rule id="py_004" severity="must">
+      <description>Use dependency injection via FastAPI Depends()</description>
+      <details>
+        - Create reusable dependencies for: database session, current user, config
+        - Example:
+          async def get_db() -> AsyncGenerator[AsyncSession, None]:
+              ...
+          async def get_conversation(
+              conversation_id: int,
+              db: AsyncSession = Depends(get_db)
+          ) -> Conversation:
+              ...
+      </details>
+    </rule>
+
+    <rule id="py_005" severity="must">
+      <description>Use async/await for I/O operations</description>
+      <details>
+        - All database calls: async
+        - All HTTP client calls: async (httpx.AsyncClient)
+        - Never use blocking calls in request handlers
+      </details>
+    </rule>
+
+    <rule id="py_006" severity="must">
+      <description>Group imports by standard library, third-party, local</description>
+      <details>
+        - Standard library first
+        - Third-party (fastapi, sqlalchemy, pydantic)
+        - Local imports
+        - Separate groups with blank line
+        - Example:
+          import asyncio
+          from datetime import datetime
+          import httpx
+          from fastapi import FastAPI, Depends
+          from sqlalchemy.ext.asyncio import AsyncSession
+          from app.models import Message
+      </details>
+    </rule>
+
+    <rule id="py_007" severity="should">
+      <description>Use dataclasses for internal data structures</description>
+      <details>
+        - For internal processing, use @dataclass
+        - For API input/output, use Pydantic BaseModel
+      </details>
+    </rule>
+
+    <rule id="py_008" severity="must">
+      <description>Handle exceptions explicitly with proper HTTP status codes</description>
+      <details>
+        - 400: Bad Request (validation errors)
+        - 404: Not Found
+        - 500: Internal Server Error with logging
+        - Use raise HTTPException(status_code=..., detail=...)
+      </details>
+    </rule>
+
+    <rule id="py_009" severity="must">
+      <description>Use absolute imports from app package</description>
+      <details>
+        - from app.routers import messages
+        - NOT: from ..routers import messages
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ TYPESCRIPT (REACT) ============ -->
+  <category name="TypeScript/React Frontend Standards">
+
+    <rule id="ts_001" severity="must">
+      <description>Use strict TypeScript</description>
+      <details>
+        - strict: true in tsconfig.json
+        - No implicit any
+        - All props must have explicit types
+        - Example:
+          interface MessageProps {
+            message: MessageData;
+            onRetry: () => void;
+          }
+      </details>
+    </rule>
+
+    <rule id="ts_002" severity="must">
+      <description>Use functional components with hooks</description>
+      <details>
+        - No class components
+        - Use useState, useEffect, useCallback, useMemo
+        - Example:
+          export const ChatMessage: React.FC<MessageProps> = ({ message, onRetry }) => {
+            ...
+          }
+      </details>
+    </rule>
+
+    <rule id="ts_003" severity="must">
+      <description>Use React Query for server state</description>
+      <details>
+        - All API calls via useQuery / useMutation
+        - Define query keys as constants
+        - Example:
+          const { data, isLoading } = useQuery({
+            queryKey: ['messages', conversationId],
+            queryFn: () => api.getMessages(conversationId),
+          });
+      </details>
+    </rule>
+
+    <rule id="ts_004" severity="must">
+      <description>Separate API client from React components</description>
+      <details>
+        - Create src/api/ directory
+        - All endpoints in typed functions
+        - Components only call API functions, not fetch directly
+      </details>
+    </rule>
+
+    <rule id="ts_005" severity="must">
+      <description>Use Zod for runtime validation</description>
+      <details>
+        - Define API response schemas with Zod
+        - Validate with useQuery schema option
+        - Example:
+          const messageSchema = z.object({
+            id: z.number(),
+            content: z.string(),
+            role: z.enum(['user', 'assistant']),
+          });
+      </details>
+    </rule>
+
+    <rule id="ts_006" severity="should">
+      <description>Use named exports for utilities</description>
+      <details>
+        - Named exports only (no default export for utilities)
+        - Components can use default export
+      </details>
+    </rule>
+
+    <rule id="ts_007" severity="must">
+      <description>Handle loading and error states explicitly</description>
+      <details>
+        - Always check isLoading before rendering data
+        - Always handle isError with fallback UI
+        - Show retry option on errors
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ NAMING CONVENTIONS ============ -->
+  <category name="Naming Conventions">
+
+    <rule id="naming_001" severity="must">
+      <description>Python: snake_case for variables, functions, file names</description>
+      <details>
+        - file_name.py
+        - def get_user_by_id(user_id: int) -> UserSchema:
+        - my_variable = ...
+      </details>
+    </rule>
+
+    <rule id="naming_002" severity="must">
+      <description>Python: PascalCase for classes and Pydantic models</description>
+      <details>
+        - class MessageSchema(BaseModel):
+        - class ConversationResponse(BaseModel):
+      </details>
+    </rule>
+
+    <rule id="naming_003" severity="must">
+      <description>TypeScript: camelCase for variables and functions</description>
+      <details>
+        - const userName = ...
+        - const getUserById = (id: number) => ...
+      </details>
+    </rule>
+
+    <rule id="naming_004" severity="must">
+      <description>TypeScript: PascalCase for components and interfaces</description>
+      <details>
+        - interface UserData { ... }
+        - export const UserProfile: React.FC<UserProfileProps> = ...
+      </details>
+    </rule>
+
+    <rule id="naming_005" severity="must">
+      <description>Use descriptive names (minimum 3 characters)</description>
+      <details>
+        - Good: getUserConversations
+        - Bad: getUC, processData
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ CODE ORGANIZATION ============ -->
+  <category name="Code Organization">
+
+    <rule id="org_001" severity="must">
+      <description>Backend directory structure</description>
+      <details>
+        app/
+          __init__.py
+          main.py              # FastAPI app creation
+          config.py            # Settings
+          models/              # SQLAlchemy models
+          schemas/             # Pydantic schemas
+          routers/             # API routers
+          services/            # Business logic
+          clients/              # External service clients
+          utils/               # Helpers
+      </details>
+    </rule>
+
+    <rule id="org_002" severity="must">
+      <description>Frontend directory structure</description>
+      <details>
+        src/
+          api/                 # API client functions
+          components/          # React components
+          hooks/               # Custom hooks
+          pages/               # Page components
+          types/               # TypeScript types
+          utils/               # Helpers
+          App.tsx
+          main.tsx
+      </details>
+    </rule>
+
+    <rule id="org_003" severity="should">
+      <description>Keep routers thin, business logic in services</description>
+      <details>
+        - Routers only: parse request, call service, return response
+        - Business logic in services/
+      </details>
+    </rule>
+
+    <rule id="org_004" severity="must">
+      <description>Maximum function length: 50 lines</description>
+      <details>
+        - If longer, split into smaller functions
+        - Helper functions should be private (_helper_function)
+      </details>
+    </rule>
+
+  </category>
+
+  <!-- ============ ERROR HANDLING ============ -->
+  <category name="Error Handling">
+
+    <rule id="err_001" severity="must">
+      <description>Backend: Always return consistent error format</description>
+      <details>
+        - Always use HTTPException or AppException
+        - Format: { "detail": "Human readable message", "error_code": "OPTIONAL_CODE" }
+        - Never expose internal stack traces
+      </details>
+    </rule>
+
+    <rule id="err_002" severity="must">
+      <description>Backend: Log errors with context</description>
+      <details>
+        - Use structured logging (structlog or logging)
+        - Include: request_id, user_id, error_type, details
+        - Example: logger.error("Message processing failed", extra={"request_id": request_id, "error": str(e)})
+      </details>
+    </rule>
+
+    <rule id="err_003" severity="must">
+      <description>Frontend: Handle API errors gracefully</description>
+      <details>
+        - Show user-friendly error messages
+        - Provide retry actions where appropriate
+        - Log to console in development only
+      </details>
+    </rule>
+
+  </category>
+
+</ruleset>

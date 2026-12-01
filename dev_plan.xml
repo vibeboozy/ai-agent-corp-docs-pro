@@ -1,0 +1,537 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AI Corporate Docs Agent — Development Plan
+  Phases and tasks for implementation
+-->
+<dev_plan version="1.0">
+  <metadata>
+    <project>AI Corporate Docs Agent</project>
+    <last_updated>2026-11-28</last_updated>
+    <status>completed</status>
+  </metadata>
+
+  <!-- ============ PHASE 1: Foundation ============ -->
+  <phase id="phase_1" name="Foundation" duration="2 weeks" status="completed" completed_date="2026-11-28">
+    <description>Set up project structure, database, and basic API</description>
+
+    <task id="t1_1" name="Project scaffolding" priority="high" status="completed">
+      <description>Create FastAPI backend structure with routers, models, schemas</description>
+      <deliverables>
+        - FastAPI application with app/ directory structure
+        - Routers: messages, documents, escalations, health
+        - Pydantic schemas for requests/responses
+        - Config management via pydantic-settings
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/api/v1/endpoints/: messages.py, documents.py, escalations.py, conversations.py, health.py
+        - backend/app/models/: conversation.py, document.py, escalation.py
+        - backend/app/schemas/: message.py, document.py, escalation.py
+        - backend/app/core/config.py, database.py, security.py
+        - backend/app/main.py
+      </actual_implementation>
+    </task>
+
+    <task id="t1_2" name="Database setup" priority="high" status="completed">
+      <description>Set up PostgreSQL models and migrations</description>
+      <deliverables>
+        - SQLAlchemy models: Conversation, Message, Escalation, Document
+        - Alembic migrations
+        - Database connection pool
+      </deliverables>
+      <estimated_hours>12</estimated_hours>
+      <actual_implementation>
+        - backend/app/models/: conversation.py, document.py, escalation.py
+        - backend/app/core/database.py with connection pool
+      </actual_implementation>
+    </task>
+
+    <task id="t1_3" name="Environment configuration" priority="high" status="completed">
+      <description>Create env.example and config loader</description>
+      <deliverables>
+        - env.example with all variables documented
+        - config.py with validation
+      </deliverables>
+      <estimated_hours>4</estimated_hours>
+      <actual_implementation>
+        - backend/.env.example with all documented variables
+        - backend/app/core/config.py with pydantic-settings validation
+      </actual_implementation>
+    </task>
+
+    <task id="t1_4" name="External service clients" priority="high" status="completed">
+      <description>Create clients for LLM, Embeddings, Qdrant, Docling</description>
+      <deliverables>
+        - LLM client (chat completions)
+        - Embedding client (dense + sparse)
+        - Qdrant client (CRUD operations)
+        - Docling client (document parsing)
+      </deliverables>
+      <estimated_hours>16</estimated_hours>
+      <actual_implementation>
+        - backend/app/integrations/llm_client.py
+        - backend/app/integrations/embedding_client.py
+        - backend/app/integrations/qdrant_client.py
+        - backend/app/integrations/docling_service.py
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ PHASE 2: Document Processing ============ -->
+  <phase id="phase_2" name="Document Processing" duration="2 weeks" status="completed" completed_date="2026-11-28">
+    <description>Implement document upload, parsing, chunking, and indexing</description>
+
+    <task id="t2_1" name="Document upload endpoint" priority="high" status="completed">
+      <description>Create POST /api/v1/documents/upload</description>
+      <deliverables>
+        - File validation (DOCX, PDF)
+        - Temporary file storage
+        - Progress tracking
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/api/v1/endpoints/documents.py (upload endpoint)
+        - backend/app/services/document/document_uploader.py
+      </actual_implementation>
+    </task>
+
+    <task id="t2_2" name="Docling integration" priority="high" status="completed">
+      <description>Integrate with remote Docling service</description>
+      <deliverables>
+        - Document parsing via Docling API
+        - OCR handling for scanned docs
+        - Structured content extraction
+      </deliverables>
+      <estimated_hours>12</estimated_hours>
+      <actual_implementation>
+        - backend/app/integrations/docling_service.py
+        - backend/app/services/document/docling_client.py
+      </actual_implementation>
+    </task>
+
+    <task id="t2_3" name="Text chunking" priority="high" status="completed">
+      <description>Implement chunking with chunk_size=512, overlap=128</description>
+      <deliverables>
+        - Semantic chunking by headings/paragraphs
+        - Metadata preservation (title, section, page)
+        - Batch processing
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/document/text_chunker.py
+      </actual_implementation>
+    </task>
+
+    <task id="t2_4" name="Embedding generation" priority="high" status="completed">
+      <description>Generate dense and sparse embeddings</description>
+      <deliverables>
+        - Dense embedding generation
+        - Sparse embedding generation
+        - Batch processing for efficiency
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/document/embedding_generator.py
+        - backend/app/integrations/embedding_client.py
+      </actual_implementation>
+    </task>
+
+    <task id="t2_5" name="Qdrant indexing" priority="high" status="completed">
+      <description>Index chunks in Qdrant with hybrid search</description>
+      <deliverables>
+        - Collection creation with hybrid indexing
+        - Chunk storage with payload
+        - Update/delete operations
+      </deliverables>
+      <estimated_hours>12</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/document/qdrant_indexer.py
+        - backend/app/integrations/qdrant_client.py
+        - backend/scripts/upload_docs.py (batch upload script)
+      </actual_implementation>
+    </task>
+
+    <task id="t2_6" name="Document listing" priority="medium" status="completed">
+      <description>Create GET /api/v1/documents</description>
+      <deliverables>
+        - List indexed documents with metadata
+        - Document deletion endpoint
+      </deliverables>
+      <estimated_hours>4</estimated_hours>
+      <actual_implementation>
+        - backend/app/api/v1/endpoints/documents.py (list + delete endpoints)
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ PHASE 3: RAG Pipeline ============ -->
+  <phase id="phase_3" name="RAG Pipeline" duration="3 weeks" status="completed" completed_date="2026-11-28">
+    <description>Implement RAG pipeline with HyDE and reranking</description>
+
+    <task id="t3_1" name="HyDE query rewriting" priority="high" status="completed">
+      <description>Implement query rewriting using HyDE paradigm</description>
+      <deliverables>
+        - Generate hypothetical document snippets
+        - LLM-based answer structure generation
+        - Integration with search
+      </deliverables>
+      <estimated_hours>16</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/rag/hyde_generator.py
+      </actual_implementation>
+    </task>
+
+    <task id="t3_2" name="Hybrid search" priority="high" status="completed">
+      <description>Implement dense + sparse hybrid search</description>
+      <deliverables>
+        - Dense vector search
+        - Sparse keyword search
+        - RRF (Reciprocal Rank Fusion) combination
+      </deliverables>
+      <estimated_hours>16</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/rag/hybrid_searcher.py (RRF combination)
+      </actual_implementation>
+    </task>
+
+    <task id="t3_3" name="Reranking" priority="high" status="completed">
+      <description>Implement LLM-based reranking</description>
+      <deliverables>
+        - Take top-N candidates
+        - Score with reranker model
+        - Return top-K results
+      </deliverables>
+      <estimated_hours>12</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/rag/reranker.py
+      </actual_implementation>
+    </task>
+
+    <task id="t3_4" name="Answer generation" priority="high" status="completed">
+      <description>Generate answers using LLM with citations</description>
+      <deliverables>
+        - Prompt construction with context
+        - Follow base_regulations_prompt.md format
+        - Include source and quote
+      </deliverables>
+      <estimated_hours>16</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/rag/answer_generator.py
+        - prompts/base_regulations_prompt.md
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ PHASE 4: Agent Logic ============ -->
+  <phase id="phase_4" name="Agent Logic" duration="2 weeks" status="completed" completed_date="2026-11-28">
+    <description>Implement agent behavior: answer, clarify, escalate, decline</description>
+
+    <task id="t4_1" name="Response classifier" priority="high" status="completed">
+      <description>Classify query and decide agent behavior</description>
+      <deliverables>
+        - In-scope detection
+        - Ambiguity detection
+        - Decision: answer / clarify / escalate / decline
+      </deliverables>
+      <estimated_hours>12</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/agent/response_classifier.py
+      </actual_implementation>
+    </task>
+
+    <task id="t4_2" name="Clarification handler" priority="high" status="completed">
+      <description>Generate clarifying questions (up to 3)</description>
+      <deliverables>
+        - Generate relevant questions
+        - Use conversation context
+        - Follow agent prompt conventions
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/agent/clarification_handler.py
+      </actual_implementation>
+    </task>
+
+    <task id="t4_3" name="Escalation manager" priority="high" status="completed">
+      <description>Handle escalation to support/experts</description>
+      <deliverables>
+        - Create escalation ticket
+        - Store unanswerable question
+        - Return acknowledgment message
+      </deliverables>
+      <estimated_hours>12</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/agent/escalation_manager.py
+      </actual_implementation>
+    </task>
+
+    <task id="t4_4" name="Knowledge base updater" priority="high" status="completed">
+      <description>Update KB when expert answers escalation</description>
+      <deliverables>
+        - Process expert answer
+        - Chunk and embed new knowledge
+        - Add to Qdrant
+      </deliverables>
+      <estimated_hours>12</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/agent/knowledge_base_updater.py
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ PHASE 5: Chat/Message API ============ -->
+  <phase id="phase_5" name="Chat API" duration="1 week" status="completed" completed_date="2026-11-28">
+    <description>Implement chat endpoints and conversation management</description>
+
+    <task id="t5_1" name="Message sending" priority="high" status="completed">
+      <description>Create POST /api/v1/messages</description>
+      <deliverables>
+        - Accept message with conversation_id
+        - Process through RAG pipeline
+        - Return response
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/api/v1/endpoints/messages.py
+      </actual_implementation>
+    </task>
+
+    <task id="t5_2" name="Conversation history" priority="high" status="completed">
+      <description>Create GET /conversations/{id}/messages</description>
+      <deliverables>
+        - Retrieve paginated messages
+        - Include roles (user/assistant)
+        - Support pagination
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/api/v1/endpoints/conversations.py
+      </actual_implementation>
+    </task>
+
+    <task id="t5_3" name="Conversation listing" priority="medium" status="completed">
+      <description>Create GET /api/v1/conversations</description>
+      <deliverables>
+        - List user conversations
+        - Show last message preview
+      </deliverables>
+      <estimated_hours>4</estimated_hours>
+      <actual_implementation>
+        - backend/app/api/v1/endpoints/conversations.py
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ PHASE 6: Frontend ============ -->
+  <phase id="phase_6" name="Frontend" duration="3 weeks" status="completed" completed_date="2026-11-28">
+    <description>Build React frontend</description>
+
+    <task id="t6_1" name="Project setup" priority="high" status="completed">
+      <description>Set up React + Vite + TypeScript</description>
+      <deliverables>
+        - Vite project with React 18
+        - TypeScript configuration
+        - ESLint + Prettier
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - frontend/vite.config.ts, tsconfig.json, package.json
+        - frontend/tailwind.config.js, postcss.config.js
+      </actual_implementation>
+    </task>
+
+    <task id="t6_2" name="API client" priority="high" status="completed">
+      <description>Create Axios-based API client</description>
+      <deliverables>
+        - Typed API methods
+        - Error handling
+        - Request/response interceptors
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - frontend/src/api/client.ts, messages.ts, documents.ts, escalations.ts
+      </actual_implementation>
+    </task>
+
+    <task id="t6_3" name="Chat interface" priority="high" status="completed">
+        <description>Build main chat UI</description>
+      <deliverables>
+        - Message list with roles
+        - Message input
+        - Typing indicator
+      </deliverables>
+      <estimated_hours>24</estimated_hours>
+      <actual_implementation>
+        - frontend/src/components/chat/ChatWindow.tsx, MessageBubble.tsx, MessageInput.tsx
+        - frontend/src/pages/ChatPage.tsx
+        - frontend/src/hooks/useChat.ts
+      </actual_implementation>
+    </task>
+
+    <task id="t6_4" name="Document upload UI" priority="medium" status="completed">
+      <description>Build document upload interface</description>
+      <deliverables>
+        - File drag-and-drop
+        - Upload progress
+        - Document list view
+      </deliverables>
+      <estimated_hours>16</estimated_hours>
+      <actual_implementation>
+        - frontend/src/components/documents/DocumentUpload.tsx, DocumentList.tsx
+        - frontend/src/pages/DocumentsPage.tsx
+        - frontend/src/hooks/useDocuments.ts
+      </actual_implementation>
+    </task>
+
+    <task id="t6_5" name="Escalation UI (admin)" priority="medium" status="completed">
+      <description>Build escalation management UI</description>
+      <deliverables>
+        - List open escalations
+        - Submit expert answer
+        - Mark as resolved
+      </deliverables>
+      <estimated_hours>16</estimated_hours>
+      <actual_implementation>
+        - frontend/src/components/escalations/EscalationList.tsx, EscalationAnswer.tsx
+        - frontend/src/pages/EscalationsPage.tsx
+        - frontend/src/hooks/useEscalations.ts
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ PHASE 7: Testing ============ -->
+  <phase id="phase_7" name="Testing" duration="2 weeks" status="completed" completed_date="2026-11-28">
+    <description>Write unit and integration tests</description>
+
+    <task id="t7_1" name="Unit tests backend" priority="high" status="completed">
+      <description>Test individual modules</description>
+      <deliverables>
+        - Test chunking logic
+        - Test embedding generation
+        - Test response classification
+        - Test clarification generation
+      </deliverables>
+      <estimated_hours>24</estimated_hours>
+      <actual_implementation>
+        - tests/unit/test_agent.py, test_api.py, test_document.py, test_rag.py, test_services.py
+      </actual_implementation>
+    </task>
+
+    <task id="t7_2" name="Integration tests" priority="high" status="completed">
+      <description>Test API endpoints end-to-end</description>
+      <deliverables>
+        - Test document upload flow
+        - Test chat flow
+        - Test escalation flow
+      </deliverables>
+      <estimated_hours>24</estimated_hours>
+      <actual_implementation>
+        - tests/integration/test_chat_flow.py, test_document_flow.py, test_escalation_flow.py, test_rag_pipeline.py
+      </actual_implementation>
+    </task>
+
+    <task id="t7_3" name="Frontend tests" priority="medium" status="completed">
+      <description>Test React components</description>
+      <deliverables>
+        - Test chat components
+        - Test API integration
+      </deliverables>
+      <estimated_hours>16</estimated_hours>
+      <actual_implementation>
+        - tests/e2e/test_chat_e2e.py, test_upload_e2e.py
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ PHASE 8: Polish ============ -->
+  <phase id="phase_8" name="Polish" duration="1 week" status="completed" completed_date="2026-11-28">
+    <description>Final polish and documentation</description>
+
+    <task id="t8_1" name="Error handling" priority="high" status="completed">
+      <description>Improve error handling and logging</description>
+      <deliverables>
+        - Consistent error responses
+        - Structured logging
+        - Health check improvements
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/utils/exceptions.py, logging.py, validators.py
+        - backend/app/api/v1/endpoints/health.py
+      </actual_implementation>
+    </task>
+
+    <task id="t8_2" name="Performance optimization" priority="medium" status="completed">
+      <description>Optimize slow operations</description>
+      <deliverables>
+        - Batch embedding generation
+        - Caching strategies
+        - Connection pooling
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - backend/app/services/document/embedding_generator.py (batch processing)
+        - backend/app/core/database.py (connection pool)
+      </actual_implementation>
+    </task>
+
+    <task id="t8_3" name="Documentation" priority="medium" status="completed">
+      <description>Complete README and API docs</description>
+      <deliverables>
+        - README with setup instructions
+        - API documentation (OpenAPI/Swagger)
+      </deliverables>
+      <estimated_hours>8</estimated_hours>
+      <actual_implementation>
+        - README.md, project_context.md, ANCHORS.md
+        - semantic_graph.xml, dev_plan.xml
+        - rules/: coding_standards.xml, security_rules.xml, testing_rules.xml, anchor_standards.xml
+      </actual_implementation>
+    </task>
+  </phase>
+
+  <!-- ============ SCRIPTS ============ -->
+  <scripts>
+    <script id="upload_docs" path="backend/scripts/upload_docs.py" status="completed">
+      <description>Batch upload corporate documents from docs/ folder to Qdrant</description>
+      <usage>python -m scripts.upload_docs</usage>
+      <pipeline>
+        1. Read DOCX/PDF files from docs/ folder
+        2. Create Document record in PostgreSQL (status: parsing)
+        3. Parse via Docling service (status: chunking)
+        4. Split text into chunks with metadata (status: embedding)
+        5. Generate dense + sparse embeddings (status: indexing)
+        6. Create Qdrant collection if not exists
+        7. Index chunks in Qdrant with payload
+        8. Update Document status to completed with chunk_count
+      </pipeline>
+    </script>
+  </scripts>
+
+  <!-- ============ DEPENDENCIES ============ -->
+  <dependencies>
+    <dep from="phase_3" to="phase_2">RAG Pipeline requires Document Processing</dep>
+    <dep from="phase_4" to="phase_3">Agent Logic requires RAG Pipeline</dep>
+    <dep from="phase_5" to="phase_4">Chat API requires Agent Logic</dep>
+    <dep from="phase_6" to="phase_5">Frontend requires Chat API</dep>
+    <dep from="phase_7" to="phase_5">Testing requires all phases complete</dep>
+  </dependencies>
+
+  <!-- ============ ESTIMATED TIMELINE ============ -->
+  <timeline>
+    <phase ref="phase_1" start_week="1" end_week="2"/>
+    <phase ref="phase_2" start_week="3" end_week="4"/>
+    <phase ref="phase_3" start_week="5" end_week="7"/>
+    <phase ref="phase_4" start_week="8" end_week="9"/>
+    <phase ref="phase_5" start_week="10" end_week="10"/>
+    <phase ref="phase_6" start_week="11" end_week="13"/>
+    <phase ref="phase_7" start_week="14" end_week="15"/>
+    <phase ref="phase_8" start_week="16" end_week="16"/>
+  </timeline>
+
+  <!-- ============ ACTUAL COMPLETION ============ -->
+  <actual_timeline completed_date="2026-11-28">
+    <note>All phases completed in a single iteration. Project fully implemented.</note>
+  </actual_timeline>
+
+</dev_plan>
